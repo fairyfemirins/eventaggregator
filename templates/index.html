@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Event Aggregator</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f8f9fa;
+        }
+        .event-card {
+            margin-bottom: 20px;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            padding: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container mt-4">
+        <h1 class="text-center mb-4">Event Aggregator</h1>
+        <div class="row">
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-body">
+                        <h3 class="card-title">Filters</h3>
+                        <form id="filter-form">
+                            <div class="mb-3">
+                                <label for="category" class="form-label">Category</label>
+                                <select class="form-select" id="category">
+                                    <option value="">All Categories</option>
+                                    <option value="tech">Tech</option>
+                                    <option value="music">Music</option>
+                                    <option value="sports">Sports</option>
+                                    <option value="food">Food</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Apply Filters</button>
+                        </form>
+                        <hr>
+                        <h3 class="card-title">Recommendations</h3>
+                        <form id="recommend-form">
+                            <div class="mb-3">
+                                <label for="interests" class="form-label">Your Interests</label>
+                                <input type="text" class="form-control" id="interests" placeholder="e.g., tech, music">
+                            </div>
+                            <button type="submit" class="btn btn-success">Get Recommendations</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-8">
+                <div id="events-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Fetch and display events
+        async function fetchEvents(category = '') {
+            const response = await fetch(`/events?category=${category}`);
+            const events = await response.json();
+            displayEvents(events);
+        }
+
+        // Display events
+        function displayEvents(events) {
+            const eventsListDiv = document.getElementById('events-list');
+            eventsListDiv.innerHTML = '';
+            
+            if (events.length === 0) {
+                eventsListDiv.innerHTML = '<p>No events found.</p>';
+                return;
+            }
+            
+            events.forEach(event => {
+                const eventCard = document.createElement('div');
+                eventCard.className = 'event-card';
+                eventCard.innerHTML = `
+                    <h5>${event.name}</h5>
+                    <p>${event.description}</p>
+                    <p><strong>Start:</strong> ${new Date(event.start).toLocaleString()}</p>
+                    <p><strong>End:</strong> ${new Date(event.end).toLocaleString()}</p>
+                    <a href="${event.url}" target="_blank" class="btn btn-sm btn-outline-primary">View Event</a>
+                `;
+                eventsListDiv.appendChild(eventCard);
+            });
+        }
+
+        // Fetch and display recommendations
+        async function fetchRecommendations() {
+            const interests = document.getElementById('interests').value.split(',').map(i => i.trim());
+            const response = await fetch('/recommend', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    user_id: 1,
+                    interests: interests
+                })
+            });
+            const events = await response.json();
+            displayEvents(events);
+        }
+
+        // Event listeners
+        document.getElementById('filter-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const category = document.getElementById('category').value;
+            fetchEvents(category);
+        });
+
+        document.getElementById('recommend-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            fetchRecommendations();
+        });
+
+        // Load all events on page load
+        fetchEvents();
+    </script>
+</body>
+</html>
